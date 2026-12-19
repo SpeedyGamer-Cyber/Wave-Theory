@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wave Theory Selector | API RP 2A-WSD</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="math.js" defer></script>
+    <script src="wave-engine.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <!-- Title bar and optional company logo -->
+    <header class="shell mast">
+      <div class="logo">
+        <img id="logo" src="logo.png" alt="Company logo" hidden /><span
+          id="logo-placeholder"
+          >LOGO</span
+        >
+      </div>
+      <div>
+        <div class="eyebrow">OFFSHORE ENGINEERING / METOCEAN</div>
+        <h1>Wave Theory Selector</h1>
+        <p>
+          API RP 2A-WSD &middot; 22nd edition &middot; &sect;5.3.1.2.2 and
+          &sect;5.3.1.2.3
+        </p>
+      </div>
+      <span class="tag">DESIGN SCREENING</span>
+    </header>
+    <main class="shell">
+      <!-- Inputs: case entry and editable batch table -->
+      <section class="panel" aria-labelledby="inputs">
+        <div class="sectionhead">
+          <span class="step">01</span>
+          <div>
+            <h2 id="inputs">Inputs</h2>
+            <p>
+              Add a case or edit the batch table directly. All inputs are in SI
+              units.
+            </p>
+          </div>
+        </div>
+        <form id="entry" novalidate>
+          <div class="fields">
+            <label
+              >Case ID<input
+                id="name"
+                maxlength="60"
+                placeholder="e.g. 100-year N storm"
+            /></label>
+            <label>Period correction<select id="mode"></select></label>
+            <label
+              ><span
+                >Design wave height,
+                <span class="math" data-math="H"></span> (<span
+                  class="math"
+                  data-math="m"
+                ></span
+                >)</span
+              ><input id="h" type="number" step="any" min="0" value="20"
+            /></label>
+            <label
+              ><span
+                >Storm water depth,
+                <span class="math" data-math="d"></span> (<span
+                  class="math"
+                  data-math="m"
+                ></span
+                >)</span
+              ><input id="d" type="number" step="any" min="0" value="100"
+            /></label>
+            <label
+              ><span
+                >Stationary wave period,
+                <span class="math" data-math="T"></span> (<span
+                  class="math"
+                  data-math="s"
+                ></span
+                >)</span
+              ><input id="t" type="number" step="any" min="0" value="14"
+            /></label>
+            <label id="extra-label"
+              ><span id="extra-text">Correction input</span
+              ><input id="extra" type="number" step="any" value="0"
+            /></label>
+          </div>
+          <p class="hint" id="method-hint"></p>
+          <div class="actions">
+            <button class="primary" type="submit">+ Add case</button
+            ><button type="button" id="examples">Load examples</button
+            ><button type="button" id="clear">Clear cases</button>
+          </div>
+          <p class="status" id="input-status" role="status"></p>
+        </form>
+        <div
+          class="tablebox"
+          tabindex="0"
+          role="region"
+          aria-label="Editable case table"
+        >
+          <table>
+            <caption>
+              Batch inputs
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Case ID</th>
+                <th scope="col">
+                  <span class="math" data-math="H"></span> (<span
+                    class="math"
+                    data-math="m"
+                  ></span
+                  >)
+                </th>
+                <th scope="col">
+                  <span class="math" data-math="d"></span> (<span
+                    class="math"
+                    data-math="m"
+                  ></span
+                  >)
+                </th>
+                <th scope="col">
+                  <span class="math" data-math="T"></span> (<span
+                    class="math"
+                    data-math="s"
+                  ></span
+                  >)
+                </th>
+                <th scope="col">Correction method</th>
+                <th scope="col">
+                  <span class="math" data-math="vi"></span> (<span
+                    class="math"
+                    data-math="speed"
+                  ></span
+                  >) or <span class="math" data-math="app"></span> (<span
+                    class="math"
+                    data-math="s"
+                  ></span
+                  >)
+                </th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="cases"></tbody>
+          </table>
+        </div>
+        <p class="hint">
+          <span class="scroll-hint"
+            >Swipe or scroll tables sideways for more columns. </span
+          >Use the signed free-stream current component in the wave travel
+          direction: positive following, negative opposing. Do not apply jacket
+          blockage here.
+        </p>
+      </section>
+
+      <!-- Results: summary, export and batch table -->
+      <section class="panel" aria-labelledby="results">
+        <div class="sectionhead">
+          <span class="step">02</span>
+          <div>
+            <h2 id="results">Results</h2>
+            <p>
+              Calculated for every case. Select a case to highlight its markers
+              on the figures.
+            </p>
+          </div>
+        </div>
+        <div class="metrics">
+          <div><span>Cases</span><strong id="total">0</strong></div>
+          <div><span>Screened</span><strong id="passed">0</strong></div>
+          <div><span>Review / invalid</span><strong id="review">0</strong></div>
+        </div>
+        <div class="actions result-actions">
+          <label>Highlight case<select id="focus"></select></label
+          ><button type="button" id="export">Download results CSV</button>
+        </div>
+        <p class="status" id="result-status" role="status"></p>
+        <div
+          class="tablebox"
+          tabindex="0"
+          role="region"
+          aria-label="Calculated results table"
+        >
+          <table>
+            <caption>
+              Batch results
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">
+                  <span class="math" data-math="app"></span> (<span
+                    class="math"
+                    data-math="s"
+                  ></span
+                  >)
+                </th>
+                <th scope="col" title="Figure 5.2 curve parameter">
+                  <span class="math" data-math="a"></span>
+                </th>
+                <th scope="col" title="Figure 5.2 horizontal axis">
+                  <span class="math" data-math="b"></span>
+                </th>
+                <th scope="col" title="Figure 5.2 vertical axis">
+                  <span class="math" data-math="r"></span>
+                </th>
+                <th scope="col"><span class="math" data-math="x"></span></th>
+                <th scope="col"><span class="math" data-math="y"></span></th>
+                <th scope="col">
+                  <span class="math" data-math="hb"></span> (approx.)
+                </th>
+                <th scope="col">Chart screening</th>
+                <th scope="col">Checks</th>
+              </tr>
+            </thead>
+            <tbody id="output"></tbody>
+          </table>
+        </div>
+        <aside>
+          <strong>Engineering check.</strong> Figure 5.3 boundaries are
+          digitized approximations. Confirm the region and order against the
+          project-controlled figure. A higher order does not make a breaking
+          wave valid. This tool does not calculate wave loads or resolve a
+          sheared current profile.
+        </aside>
+
+        <!-- Reference charts and selected-case readouts -->
+        <div class="charts">
+          <figure>
+            <h3>Figure 5.2 <span>Current correction</span></h3>
+            <div class="plot">
+              <img
+                src="assets/figure-5-2.png"
+                alt="API Doppler shift chart for steady in-line current"
+              /><svg id="plot2" viewBox="0 0 979 920" aria-hidden="true"></svg>
+            </div>
+            <div
+              id="current-readout"
+              class="chart-readout"
+              aria-live="polite"
+              hidden
+            >
+              <strong id="readout-title">Figure 5.2 case values</strong>
+              <dl>
+                <div>
+                  <dt>
+                    <span class="math" data-math="a"></span>
+                    <small>Curve</small>
+                  </dt>
+                  <dd id="readout-a"></dd>
+                </div>
+                <div>
+                  <dt>
+                    <span class="math" data-math="b"></span>
+                    <small>X-axis</small>
+                  </dt>
+                  <dd id="readout-b"></dd>
+                </div>
+                <div>
+                  <dt>
+                    <span class="math" data-math="r"></span>
+                    <small>Y-axis</small>
+                  </dt>
+                  <dd id="readout-r"></dd>
+                </div>
+              </dl>
+              <p id="readout-note"></p>
+            </div>
+            <figcaption>
+              <span id="legend2"></span>
+              <a href="assets/figure-5-2.png" target="_blank" rel="noopener"
+                >Open full-size chart</a
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <h3>Figure 5.3 <span>Theory selection</span></h3>
+            <div class="plot">
+              <img
+                src="assets/figure-5-3.png"
+                alt="API wave theory regions and breaking curve on logarithmic axes"
+              /><svg
+                id="plot3"
+                viewBox="0 0 1151 1463"
+                aria-hidden="true"
+              ></svg>
+            </div>
+            <div class="chart-readout theory-readout" aria-live="polite" hidden>
+              <strong id="theory-title">Figure 5.3 case values</strong>
+              <dl>
+                <div>
+                  <dt>
+                    <span class="math" data-math="x"></span
+                    ><small>Horizontal axis (x)</small>
+                  </dt>
+                  <dd id="theory-x"></dd>
+                </div>
+                <div>
+                  <dt>
+                    <span class="math" data-math="y"></span
+                    ><small>Vertical axis (y)</small>
+                  </dt>
+                  <dd id="theory-y"></dd>
+                </div>
+              </dl>
+              <p id="theory-note"></p>
+            </div>
+            <figcaption>
+              <span id="legend3"></span>
+              <a href="assets/figure-5-3.png" target="_blank" rel="noopener"
+                >Open full-size chart</a
+              >
+            </figcaption>
+          </figure>
+        </div>
+
+        <!-- Calculation basis and limitations -->
+        <details>
+          <summary>Calculation basis and limits</summary>
+          <ul>
+            <li>
+              Figure 5.2 uses stationary
+              <span class="math" data-math="T"></span>:
+              <span class="math" data-math="a"></span> identifies the depth
+              curve, <span class="math" data-math="b"></span> is the horizontal
+              axis, and <span class="math" data-math="r"></span> is the vertical
+              axis. For uniform current, Auto uses the shallow approximation
+              below 0.01, chart interpolation within the plotted range, and the
+              Annex B uniform-current solution outside it. The explicit Annex B
+              mode solves the dispersion relation directly.
+            </li>
+            <li>
+              The slab option is limited to the Figure 5.2 domain and profiles
+              uniform over at least the upper 50 m. For other profiles,
+              calculate
+              <span class="math" data-math="app"></span> externally per Annex B
+              and enter it directly.
+            </li>
+            <li>
+              Figure 5.3 uses <span class="math" data-math="app"></span> on both
+              axes. Approximate digitized boundaries are interpolated in chart
+              space. A 9-pixel review buffer on the source chart is a tool
+              convention, not an API tolerance. The tool also flags
+              <span class="math" data-math="near"></span> and
+              <span class="math" data-math="shallow"></span> per Annex B.
+            </li>
+          </ul>
+        </details>
+      </section>
+    </main>
+    <footer class="shell">
+      Source figures: API RP 2A-WSD, 22nd edition (November 2014), printed pp.
+      26 and 28, from the supplied copy. &middot; Offline tool &middot; No data
+      sent
+    </footer>
+  </body>
+</html>
